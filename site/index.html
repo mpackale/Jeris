@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1b2a">
+<meta name="theme-color" content="#0b0e16">
 <title>Jerissuvanto</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230d1b2a'/><path d='M50 18v64M22 34l56 32M22 66l56-32' stroke='%237fd1ff' stroke-width='8' stroke-linecap='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b0e16'/><path d='M50 18v64M22 34l56 32M22 66l56-32' stroke='%23a6dd7b' stroke-width='8' stroke-linecap='round'/></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,13 +26,22 @@
   </section>
 
   <section class="card" id="day-card">
-    <h2 id="day-title" data-i18n="today">Tänään</h2>
+    <div class="dayhead">
+      <button type="button" class="navbtn" id="day-prev" aria-label="Edellinen päivä">&lsaquo;</button>
+      <h2 id="day-title">Tänään</h2>
+      <button type="button" class="navbtn" id="day-next" aria-label="Seuraava päivä">&rsaquo;</button>
+    </div>
     <div id="day"></div>
   </section>
 
   <section class="card" id="tracks-card">
     <h2 data-i18n="tracks">Ladut</h2>
     <div id="tracks" class="muted">…</div>
+  </section>
+
+  <section class="card" id="cams-card">
+    <h2 data-i18n="cams">Kamerat</h2>
+    <div id="cams"></div>
   </section>
 
   <section class="card" id="resorts-card" hidden>

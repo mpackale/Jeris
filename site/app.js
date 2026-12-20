@@ -30,6 +30,8 @@ const T = {
     under6: "alle 6 v. ilmaiseksi", slopeSrc: "Avoimet rinteet: skiresort.info", resortToday: "Levi tänään",
     snowDepth: "Lumensyvyys", aurora: "Revontulet tänä yönä", auroraLv: ["heikko", "kohtalainen", "hyvä"],
     auroraWhy: (kp, cc) => `Kp-ennuste enint. ${kp} · pilvisyys ${cc} %`, auroraNote: "Paras aika noin klo 21–02, kun taivas on pimeä ja selkeä.",
+    cams: "Kamerat", camNote: "Fintrafficin tiesääkamerat, päivittyvät noin 10 min välein. Napauta kuvaa suurentaaksesi.",
+    resortCams: "Rinnekamerat", prevDay: "Edellinen päivä", nextDay: "Seuraava päivä",
     places: "Tekemistä lähialueella", placesNote: "Etäisyys linnuntietä mökiltä. Tarkista aukiolot ennen lähtöä (tiedot tarkistettu 20.12.2026).",
     evToday: "Tänään", evSoon: "Tulossa 7 päivän aikana", evLong: "Koko loman ajan", more: "Näytä lisää", noEvents: "Ei tapahtumia.",
   },
@@ -54,6 +56,8 @@ const T = {
     under6: "under 6 free", slopeSrc: "Open slopes: skiresort.info", resortToday: "Levi today",
     snowDepth: "Snow depth", aurora: "Aurora tonight", auroraLv: ["low", "moderate", "good"],
     auroraWhy: (kp, cc) => `Kp forecast max ${kp} · cloud cover ${cc}%`, auroraNote: "Best around 21–02 when the sky is dark and clear.",
+    cams: "Webcams", camNote: "Fintraffic road weather cameras, updated about every 10 minutes. Tap an image to enlarge.",
+    resortCams: "Ski resort webcams", prevDay: "Previous day", nextDay: "Next day",
     places: "Things to do nearby", placesNote: "Straight-line distance from the cabin. Check opening hours before you go (checked 20 Dec 2026).",
     evToday: "Today", evSoon: "Next 7 days", evLong: "All holiday long", more: "Show more", noEvents: "No events.",
   },
@@ -318,7 +322,13 @@ function renderDay() {
   if (!sheet || sheet.error) { box.append(el("p", { class: "muted", text: t("dataErr") })); return; }
   const today = todayISO();
   const idx = sheet.days.findIndex((d) => d.date === today);
-  $("day-title").textContent = idx >= 0 ? `${t("today")} · ${t("dayN")(idx + 1, sheet.days.length)}` : t("today");
+  const isReal = today === helsinkiISO();
+  const label = isReal ? t("today") : fmtDate(today, { weekday: "short", day: "numeric", month: "numeric" });
+  $("day-title").textContent = idx >= 0 ? `${label} · ${t("dayN")(idx + 1, sheet.days.length)}` : label;
+  $("day-prev").disabled = idx === 0 || today <= sheet.start && idx < 0;
+  $("day-next").disabled = idx === sheet.days.length - 1 || today >= sheet.end && idx < 0;
+  $("day-prev").setAttribute("aria-label", t("prevDay"));
+  $("day-next").setAttribute("aria-label", t("nextDay"));
 
   if (idx < 0) {
     banner.hidden = false;
@@ -477,7 +487,7 @@ function applyLang() {
 
 function renderAll() {
   applyLang(); tick(); renderDay(); renderTracks(); renderUpdated();
-  renderResorts(); renderEvents(); renderPlaces();
+  renderResorts(); renderEvents(); renderPlaces(); renderCams();
 }
 
 async function loadData() {
@@ -486,7 +496,54 @@ async function loadData() {
   renderAll();
 }
 
+// ------------------------------------------------------------- webcams ----
+// Fintraffic open road weather cameras (CC BY 4.0), nearest landscape views.
+const CAMS = [
+  { id: "C1451508", fi: "Muonio, Äkäsjärvi – maisema", en: "Muonio, Äkäsjärvi – landscape", km: 9 },
+  { id: "C1457508", fi: "Muonio – jokimaisema", en: "Muonio – river view", km: 16 },
+  { id: "C1459902", fi: "Tie 957 Raattama, Pallaksen pohjoispuoli", en: "Road 957 Raattama, north of Pallas", km: 23 },
+  { id: "C1450107", fi: "Äkäslompolo – maisema", en: "Äkäslompolo – landscape", km: 37 },
+  { id: "C1454405", fi: "Ylläs – revontulikamera", en: "Ylläs – aurora camera", km: 42 },
+  { id: "C1454408", fi: "Ylläksen maisema", en: "Ylläs fell view", km: 42 },
+];
+const RESORT_CAMS = [
+  ["Pallas", "https://www.skiresort.info/ski-resort/pallas/webcams/"],
+  ["Olos", "https://www.skiresort.info/ski-resort/olos/webcams/"],
+  ["Levi", "https://www.skiresort.info/ski-resort/levi/webcams/"],
+  ["Ylläs", "https://ski.yllas.fi/en/slopes-and-lifts/"],
+];
+function renderCams() {
+  const stamp = Math.floor(Date.now() / 600e3); // new image every 10 min
+  $("cams").replaceChildren(
+    el("div", { class: "cams" }, ...CAMS.map((c) => {
+      const src = `https://weathercam.digitraffic.fi/${c.id}.jpg?t=${stamp}`;
+      return el("figure", { class: "cam" },
+        el("a", { href: src, target: "_blank", rel: "noopener" }, el("img", { src, alt: c[lang], loading: "lazy" })),
+        el("figcaption", { text: `${c[lang]} · ${c.km} km` }));
+    })),
+    el("p", { class: "muted small", text: t("camNote") }),
+    el("p", { class: "small" }, `${t("resortCams")}: `,
+      ...RESORT_CAMS.flatMap(([n, u], i) => [i ? " · " : "", el("a", { href: u, target: "_blank", rel: "noopener", text: n })])));
+}
+
 // ------------------------------------------------------------------ init ----
+function shiftDay(n) {
+  const sheet = data.sheet;
+  let d = todayISO();
+  if (sheet && !sheet.error) {
+    if (d < sheet.start) d = n > 0 ? sheet.start : d;
+    else if (d > sheet.end) d = n < 0 ? sheet.end : d;
+    else d = new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  }
+  const p = params();
+  d === helsinkiISO() ? p.delete("date") : p.set("date", d);
+  const q = p.toString();
+  history.replaceState(null, "", q ? "?" + q : location.pathname);
+  dateInput.value = todayISO();
+  renderAll();
+}
+$("day-prev").addEventListener("click", () => shiftDay(-1));
+$("day-next").addEventListener("click", () => shiftDay(1));
 $("lang").addEventListener("click", () => {
   lang = lang === "fi" ? "en" : "fi";
   localStorage.setItem("lang", lang);
