@@ -31,7 +31,12 @@ def write(name, payload):
     payload.setdefault("updated", now_iso())
     with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=1)
-    print(f"wrote {name}")
+    summary = {k: (v if not isinstance(v, list) else f"{len(v)} items") for k, v in payload.items()
+               if k in ("error", "legend", "start", "end", "errors", "days", "tracks", "events", "resorts")}
+    print(f"wrote {name}: {json.dumps(summary, ensure_ascii=False)[:600]}")
+    if name == "sheet.json" and "days" in payload:
+        for d, f in zip(payload["days"], payload.get("debugFills", [])):
+            print("  ", d["date"], "lunch:", d["lunchCook"], f["lunchFill"], "| dinner:", d["dinnerCook"], f["dinnerFill"], "| row cooks:", d["cooks"])
 
 
 def guarded(name, fn):
