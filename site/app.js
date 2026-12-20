@@ -31,6 +31,8 @@ const T = {
     snowDepth: "Lumensyvyys", aurora: "Revontulet tänä yönä", auroraLv: ["heikko", "kohtalainen", "hyvä"],
     auroraWhy: (kp, cc) => `Kp-ennuste enint. ${kp} · pilvisyys ${cc} %`, auroraNote: "Paras aika noin klo 21–02, kun taivas on pimeä ja selkeä.",
     cams: "Kamerat", camNote: "Fintrafficin tiesääkamerat, päivittyvät noin 10 min välein. Napauta kuvaa suurentaaksesi.",
+    leviTracks: (g, n) => `Levin ladut (${g}/${n} reittiä kunnostettu)`, yllasTracks: (o, n) => `Ylläksen ladut (${o}/${n} km auki)`,
+    yllasNote: "Ylläs julkaisee vain avoinna olevien latujen määrän. Reittikohtainen tilanne kartalla.", openMap: "Avaa latukartta", parts: "osuutta kunnostettu",
     resortCams: "Rinnekamerat", moreCams: "Näytä muut kamerat", prevDay: "Edellinen päivä", nextDay: "Seuraava päivä",
     places: "Tekemistä lähialueella", placesNote: "Etäisyys linnuntietä mökiltä. Tarkista aukiolot ennen lähtöä (tiedot tarkistettu 20.12.2026).",
     evToday: "Tänään", evSoon: "Tulossa 7 päivän aikana", evLong: "Koko loman ajan", more: "Näytä lisää", noEvents: "Ei tapahtumia.",
@@ -57,6 +59,8 @@ const T = {
     snowDepth: "Snow depth", aurora: "Aurora tonight", auroraLv: ["low", "moderate", "good"],
     auroraWhy: (kp, cc) => `Kp forecast max ${kp} · cloud cover ${cc}%`, auroraNote: "Best around 21–02 when the sky is dark and clear.",
     cams: "Webcams", camNote: "Fintraffic road weather cameras, updated about every 10 minutes. Tap an image to enlarge.",
+    leviTracks: (g, n) => `Levi tracks (${g}/${n} routes groomed)`, yllasTracks: (o, n) => `Ylläs tracks (${o}/${n} km open)`,
+    yllasNote: "Ylläs publishes only the total of open tracks. Route-level status is on the map.", openMap: "Open track map", parts: "sections groomed",
     resortCams: "Ski resort webcams", moreCams: "Show other cameras", prevDay: "Previous day", nextDay: "Next day",
     places: "Things to do nearby", placesNote: "Straight-line distance from the cabin. Check opening hours before you go (checked 20 Dec 2026).",
     evToday: "Today", evSoon: "Next 7 days", evLong: "All holiday long", more: "Show more", noEvents: "No events.",
@@ -64,7 +68,8 @@ const T = {
 };
 // FMI status words from ladulle.fi, translated for the English view.
 const TRACK_EN = { "Suljettu": "Closed", "Huono": "Poor", "Tyydyttävä": "Fair", "Hyvä": "Good",
-  "Erinomainen": "Excellent", "Kunnostettu": "Groomed", "Ei tietoa": "No info" };
+  "Erinomainen": "Excellent", "Kunnostettu": "Groomed", "Ei tietoa": "No info",
+  "Osittain kunnostettu": "Partly groomed", "Ei kunnostettu": "Not groomed" };
 
 let lang = localStorage.getItem("lang") || (navigator.language.startsWith("fi") ? "fi" : "en");
 const t = (k) => T[lang][k];
@@ -370,6 +375,38 @@ function renderDay() {
 }
 
 let trackArea = "all";
+const openState = {};
+function keepOpen(id, d) { // remember expanded sections across the 15-minute refresh
+  d.open = !!openState[id];
+  d.addEventListener("toggle", () => { openState[id] = d.open; });
+  return d;
+}
+function leviYllas(d) {
+  const out = [];
+  const lv = d.levi;
+  if (lv && !lv.error && lv.routes) {
+    const g = lv.routes.filter((r) => r.status >= 50).length;
+    const item = (r) => el("li", {},
+      el("div", {}, el("div", { text: r.title }),
+        el("div", { class: "muted small", text: [r.date ? `${t("groomed")} ${new Date(r.date).toLocaleString("fi-FI", { timeZone: TZ, day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : "",
+          r.parts ? `${r.partsGroomed}/${r.parts} ${t("parts")}` : ""].filter(Boolean).join(" · ") })),
+      el("span", { class: `st ${r.status >= 50 ? "st-good" : r.status >= 30 ? "st-ok" : "st-closed"}`, text: lang === "fi" ? r.statusText : (TRACK_EN[r.statusText] || r.statusText) }));
+    out.push(keepOpen("levi", el("details", {}, el("summary", { text: t("leviTracks")(g, lv.routes.length) }),
+      el("ul", { class: "tracks" }, ...lv.routes.map(item)),
+      el("p", { class: "small" }, el("a", { href: lv.source, target: "_blank", rel: "noopener", text: `${t("openMap")} (ladulle.fi)` })))));
+  }
+  const yl = d.yllas;
+  if (yl && !yl.error) {
+    out.push(keepOpen("yllas", el("details", {},
+      el("summary", { text: yl.openKm != null ? t("yllasTracks")(yl.openKm, yl.totalKm) : t("yllasTracks")("?", "?") }),
+      el("p", { class: "muted small", text: t("yllasNote") }),
+      yl.camera ? el("figure", { class: "cam" }, el("img", { src: yl.camera, alt: "Ylläs, Lämpökolmonen", loading: "lazy" }),
+        el("figcaption", { text: "Latukamera Lämpökolmonen, Äkäslompolo" })) : null,
+      el("p", { class: "small" }, el("a", { href: yl.map, target: "_blank", rel: "noopener", text: `${t("openMap")} (map.yllas.fi)` }),
+        " · ", el("a", { href: yl.source, target: "_blank", rel: "noopener", text: "yllas.fi" })))));
+  }
+  return out;
+}
 function statusClass(s) { return s === 51 ? "st-groomed" : s >= 50 ? "st-good" : s >= 30 ? "st-ok" : s >= 20 ? "st-bad" : "st-closed"; }
 function renderTracks() {
   const box = $("tracks");
@@ -404,7 +441,8 @@ function renderTracks() {
     open.length ? el("ul", { class: "tracks" }, ...open.map(item)) : el("p", { class: "muted", text: t("noneOpen") }),
     closed.length ? el("details", {}, el("summary", { text: `${t("showAll")} (${closed.length})` }), el("ul", { class: "tracks" }, ...closed.map(item))) : null,
     mapFrame,
-    el("p", { class: "muted small" }, `${t("source")}: `, el("a", { href: d.source, target: "_blank", rel: "noopener", text: "ladulle.fi" })));
+    el("p", { class: "muted small" }, `${t("source")}: `, el("a", { href: d.source, target: "_blank", rel: "noopener", text: "ladulle.fi" })),
+    ...leviYllas(d));
 }
 
 const eur = (v) => v == null ? "–" : `${String(v).replace(".", ",")} €`;

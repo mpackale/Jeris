@@ -177,7 +177,52 @@ def fetch_tracks():
         })
     out.sort(key=lambda t: t["date"] or "", reverse=True)      # newest first ...
     out.sort(key=lambda t: -(t["status"] or 0))                # ... within best status
-    return {"source": f"https://ladulle.fi/fi/{LADULLE_CITY}", "tracks": out}
+    res = {"source": f"https://ladulle.fi/fi/{LADULLE_CITY}", "tracks": out}
+    for key, fn in (("levi", _tracks_levi), ("yllas", _tracks_yllas)):
+        try:
+            res[key] = fn()
+        except Exception as e:
+            traceback.print_exc()
+            res[key] = {"error": str(e)}
+    return res
+
+
+LEVI_STATUS = {50: "Kunnostettu", 49: "Osittain kunnostettu", 11: "Ei kunnostettu"}
+
+
+def _tracks_levi():
+    """Levi routes on ladulle.fi come as groups of segments ("parts")."""
+    r = requests.get("https://api.ladulle.fi/v2/city/levi?type=ski_trail", headers=UA, timeout=30)
+    r.raise_for_status()
+    routes = []
+    for g in r.json():
+        parts = g.get("parts") or []
+        title = next((_txt(p.get("title")) for p in parts if p.get("title")), "") or _txt(g.get("title"))
+        if not title:
+            continue
+        st = g.get("status") or 0
+        groomed = sum(1 for p in parts if (p.get("status") or 0) >= 50)
+        routes.append({"title": title, "status": st,
+                       "statusText": g.get("status_text") or LEVI_STATUS.get(st) or ("Kunnostettu" if st >= 50 else "Ei tietoa"),
+                       "date": g.get("date") or None, "partsGroomed": groomed, "parts": len(parts)})
+    routes.sort(key=lambda x: x["date"] or "", reverse=True)
+    routes.sort(key=lambda x: -x["status"])
+    return {"source": "https://ladulle.fi/fi/levi", "routes": routes}
+
+
+def _tracks_yllas():
+    """Ylläs publishes only a km summary of open trails on its weather page."""
+    r = requests.get("https://yllas.fi/en/weather/", headers=UA, timeout=30)
+    r.raise_for_status()
+    t = _page_text(r.text)
+    m = re.search(r"Cross-country Skiing\s+(\d+)\s*/\s*(\d+)\s*km", t)
+    out = {"source": "https://yllas.fi/en/weather/#trails", "map": "https://map.yllas.fi/"}
+    if m:
+        out["openKm"], out["totalKm"] = int(m[1]), int(m[2])
+    cam = re.search(r"https://yllas\.fi/wp-content/uploads/weather-camera-photos/yllas-latukamera-[\w-]*?-768x432\.jpg", r.text)
+    if cam:
+        out["camera"] = cam[0]
+    return out
 
 
 # -------------------------------------------------------------- resorts ----
