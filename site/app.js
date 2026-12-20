@@ -506,8 +506,10 @@ $("test-reset").addEventListener("click", () => {
 
 applyLang();
 tick(); setInterval(tick, 15e3);
-loadKp().then(loadWeather); setInterval(() => loadKp().then(loadWeather), 10 * 60e3);
+// Weather first; redraw once the Kp forecast (aurora) has arrived.
+const refreshWeather = () => { loadWeather(); loadKp().then(loadWeather); };
+refreshWeather(); setInterval(refreshWeather, 10 * 60e3);
 loadData(); setInterval(loadData, 15 * 60e3);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) { loadKp().then(loadWeather); loadData(); }
+  if (!document.hidden) { refreshWeather(); loadData(); }
 });
