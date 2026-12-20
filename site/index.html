@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b2a">
+<title>Jerissuvanto</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Jerissuvanto</h1>
+    <div id="clock" class="clock" aria-live="off"></div>
+  </div>
+  <button id="lang" class="lang" type="button" aria-label="Vaihda kieli / Change language">EN</button>
+</header>
+
+<main id="app">
+  <section id="banner" class="card banner" hidden></section>
+
+  <section class="card" id="weather-card">
+    <h2 data-i18n="weather">Sää</h2>
+    <div id="weather" class="muted" data-i18n="loading">Ladataan…</div>
+  </section>
+
+  <section class="card" id="day-card">
+    <h2 id="day-title" data-i18n="today">Tänään</h2>
+    <div id="day"></div>
+  </section>
+
+  <section class="card" id="tracks-card">
+    <h2 data-i18n="tracks">Ladut</h2>
+    <div id="tracks" class="muted" data-i18n="loading">Ladataan…</div>
+  </section>
+
+  <section class="card" id="resorts-card" hidden>
+    <h2 data-i18n="resorts">Laskettelukeskukset</h2>
+    <div id="resorts"></div>
+  </section>
+
+  <section class="card" id="events-card" hidden>
+    <h2 data-i18n="events">Tapahtumat</h2>
+    <div id="events"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <label><span data-i18n="testDate">Testaa päivää</span>
+    <input type="date" id="test-date">
+  </label>
+  <button type="button" id="test-reset" data-i18n="reset">Nykyhetki</button>
+  <div id="updated" class="muted small"></div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

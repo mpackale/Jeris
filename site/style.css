@@ -1,0 +1,69 @@
+:root {
+  --bg: #0d1b2a; --card: #16283c; --line: #24405c; --text: #eaf2fa; --muted: #9db3c8;
+  --accent: #7fd1ff; --good: #5bd68a; --ok: #f2c94c; --bad: #ff7b7b; --closed: #6f8396;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.top { display: flex; justify-content: space-between; align-items: center;
+  padding: max(14px, env(safe-area-inset-top)) 16px 10px; position: sticky; top: 0;
+  background: linear-gradient(var(--bg) 80%, transparent); z-index: 2; }
+h1 { margin: 0; font-size: 1.35rem; letter-spacing: .02em; }
+h2 { margin: 0 0 10px; font-size: 1.05rem; color: var(--accent); }
+h3 { margin: 12px 0 4px; font-size: .95rem; }
+.clock { color: var(--muted); font-variant-numeric: tabular-nums; }
+.lang { background: var(--card); color: var(--text); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 12px; font-weight: 600; }
+main { min-width: 0; max-width: 680px; margin: 0 auto; padding: 0 12px 12px; display: grid; gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.banner { text-align: center; font-size: 1.05rem; }
+.banner .big { font-size: 2.2rem; font-weight: 700; color: var(--accent); }
+.muted { color: var(--muted); }
+.small { font-size: .82rem; }
+a { color: var(--accent); }
+
+.now { display: flex; align-items: center; gap: 14px; }
+.now .icon { font-size: 2.6rem; line-height: 1; }
+.now .temp { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hours { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 4px; }
+.hours div { flex: 0 0 auto; text-align: center; min-width: 46px; font-size: .85rem;
+  font-variant-numeric: tabular-nums; }
+.hours .i { font-size: 1.3rem; }
+
+.row { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; padding: 8px 0;
+  border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row .k { color: var(--muted); font-size: .9rem; }
+.cook { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px;
+  font-size: .82rem; color: #102030; background: #cfe3f5; }
+
+.tracks { list-style: none; margin: 0; padding: 0; }
+.tracks li > div { min-width: 0; }
+.tracks li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0;
+  border-top: 1px solid var(--line); }
+.tracks li:first-child { border-top: 0; }
+.st { font-size: .8rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+  white-space: nowrap; align-self: start; color: #0d1b2a; }
+.st-good { background: var(--good); } .st-ok { background: var(--ok); }
+.st-bad { background: var(--bad); } .st-closed { background: var(--closed); color: var(--text); }
+details summary { cursor: pointer; color: var(--accent); margin-top: 10px; }
+.map { width: 100%; height: 420px; border: 0; border-radius: 10px; margin-top: 10px; background: #fff; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.tabs button { background: transparent; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px 10px; font-size: .85rem; }
+.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+.foot { max-width: 680px; margin: 0 auto; padding: 12px 16px 30px; display: flex;
+  flex-wrap: wrap; gap: 10px; align-items: center; color: var(--muted); font-size: .88rem; }
+.foot input, .foot button { background: var(--card); color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: inherit; }
+.foot #updated { width: 100%; }
+.resort { border-top: 1px solid var(--line); padding-top: 4px; }
+.resort:first-child { border-top: 0; }
+.resort h3 { font-size: 1.05rem; display: flex; gap: 8px; align-items: center; }
+.resort p { margin: 6px 0 4px; }
+
+.card { min-width: 0; overflow-wrap: anywhere; }
+body { overflow-x: hidden; }
+.hours { scrollbar-width: none; }
+.hours::-webkit-scrollbar { display: none; }
