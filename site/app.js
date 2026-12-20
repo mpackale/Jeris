@@ -337,7 +337,7 @@ function renderDay() {
     return tag;
   };
   const meal = (text, cook) => el("div", {}, el("div", { text: text || "–" }),
-    cook ? cookTag(cook) : (text && !/matkalla/i.test(text) ? el("div", { class: "muted small", text: t("cookTbd") }) : null));
+    cook ? cookTag(cook) : null);
   box.append(
     row(t("activity"), ...(d.activities.length ? d.activities.map((a) => el("div", { text: a })) : [el("div", { text: "–" })])),
     row(t("lunch"), meal(d.lunch, d.lunchCook)),
