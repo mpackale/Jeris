@@ -1,8 +1,8 @@
 :root {
   /* Colours taken from the aurora photo: night sky, aurora green, lavender
      horizon and the warm snow light at the bottom. */
-  --bg: #0b0e16; --card: rgba(24, 29, 42, .86); --line: #2b3245; --text: #eef0f4; --muted: #a5a8bb;
-  --accent: #a6dd7b; --accent2: #b7b3d3; --good: #8fd46a; --ok: #d9b98f; --bad: #e88f8f; --closed: #5e6478;
+  --bg: #0a0d17; --card: #151b2b; --line: #283149; --text: #eef0f4; --muted: #a5a8bb;
+  --accent: #a6dd7b; --accent2: #b7b3d3; --good: #4fe07a; --ok: #ffc233; --bad: #ff5a6a; --closed: #4f566b;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text);
@@ -47,14 +47,14 @@ a { color: var(--accent); }
 .row:first-child { border-top: 0; }
 .row .k { color: var(--muted); font-size: .9rem; }
 .cook { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px;
-  font-size: .82rem; color: #102030; background: #cfe3f5; }
+  font-size: .82rem; font-weight: 600; color: #0b0e16; background: var(--accent2); }
 
 .tracks { list-style: none; margin: 0; padding: 0; }
 .tracks li > div { min-width: 0; }
 .tracks li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0;
   border-top: 1px solid var(--line); }
 .tracks li:first-child { border-top: 0; }
-.st { font-size: .8rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+.st { font-size: .8rem; font-weight: 700; padding: 1px 8px; border-radius: 999px;
   white-space: nowrap; align-self: start; color: #0d1b2a; }
 .st-good { background: var(--good); } .st-ok { background: var(--ok); }
 .st-bad { background: var(--bad); } .st-closed { background: var(--closed); color: var(--text); }
@@ -98,3 +98,7 @@ body { overflow-x: hidden; }
 .cam img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: var(--bg); }
 .cam figcaption { font-size: .8rem; color: var(--muted); margin-top: 4px; }
 .cam a { text-decoration: none; }
+.st-groomed { background: #2fd6c4; }
+.cam-main img { aspect-ratio: 16 / 10; }
+.cam-main { margin-bottom: 4px; }
+#cams-more .cams { margin-top: 10px; }

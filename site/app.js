@@ -31,7 +31,7 @@ const T = {
     snowDepth: "Lumensyvyys", aurora: "Revontulet tänä yönä", auroraLv: ["heikko", "kohtalainen", "hyvä"],
     auroraWhy: (kp, cc) => `Kp-ennuste enint. ${kp} · pilvisyys ${cc} %`, auroraNote: "Paras aika noin klo 21–02, kun taivas on pimeä ja selkeä.",
     cams: "Kamerat", camNote: "Fintrafficin tiesääkamerat, päivittyvät noin 10 min välein. Napauta kuvaa suurentaaksesi.",
-    resortCams: "Rinnekamerat", prevDay: "Edellinen päivä", nextDay: "Seuraava päivä",
+    resortCams: "Rinnekamerat", moreCams: "Näytä muut kamerat", prevDay: "Edellinen päivä", nextDay: "Seuraava päivä",
     places: "Tekemistä lähialueella", placesNote: "Etäisyys linnuntietä mökiltä. Tarkista aukiolot ennen lähtöä (tiedot tarkistettu 20.12.2026).",
     evToday: "Tänään", evSoon: "Tulossa 7 päivän aikana", evLong: "Koko loman ajan", more: "Näytä lisää", noEvents: "Ei tapahtumia.",
   },
@@ -57,7 +57,7 @@ const T = {
     snowDepth: "Snow depth", aurora: "Aurora tonight", auroraLv: ["low", "moderate", "good"],
     auroraWhy: (kp, cc) => `Kp forecast max ${kp} · cloud cover ${cc}%`, auroraNote: "Best around 21–02 when the sky is dark and clear.",
     cams: "Webcams", camNote: "Fintraffic road weather cameras, updated about every 10 minutes. Tap an image to enlarge.",
-    resortCams: "Ski resort webcams", prevDay: "Previous day", nextDay: "Next day",
+    resortCams: "Ski resort webcams", moreCams: "Show other cameras", prevDay: "Previous day", nextDay: "Next day",
     places: "Things to do nearby", placesNote: "Straight-line distance from the cabin. Check opening hours before you go (checked 20 Dec 2026).",
     evToday: "Today", evSoon: "Next 7 days", evLong: "All holiday long", more: "Show more", noEvents: "No events.",
   },
@@ -314,6 +314,16 @@ async function getJSON(name) {
 }
 const data = {};
 
+// The sheet uses pale pastel fills; keep each pair's hue but make it vivid.
+function vivid(hex) {
+  const n = parseInt(hex, 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = Math.round(h * 60 + 360) % 360;
+  return [`hsl(${h} 78% 58%)`, "#0b0e16"];
+}
+
 function renderDay() {
   const sheet = data.sheet;
   const banner = $("banner"), box = $("day");
@@ -343,7 +353,7 @@ function renderDay() {
   const cookTag = (name) => {
     const p = (sheet.legend || []).find((x) => x.name === name);
     const tag = el("span", { class: "cook", text: name });
-    if (p && p.color) tag.style.background = "#" + p.color;
+    if (p && p.color) { const [bg, fg] = vivid(p.color); tag.style.background = bg; tag.style.color = fg; }
     return tag;
   };
   const meal = (text, cook) => el("div", {}, el("div", { text: text || "–" }),
@@ -360,7 +370,7 @@ function renderDay() {
 }
 
 let trackArea = "all";
-function statusClass(s) { return s >= 50 ? "st-good" : s >= 30 ? "st-ok" : s >= 20 ? "st-bad" : "st-closed"; }
+function statusClass(s) { return s === 51 ? "st-groomed" : s >= 50 ? "st-good" : s >= 30 ? "st-ok" : s >= 20 ? "st-bad" : "st-closed"; }
 function renderTracks() {
   const box = $("tracks");
   const d = data.tracks;
@@ -512,15 +522,25 @@ const RESORT_CAMS = [
   ["Levi", "https://www.skiresort.info/ski-resort/levi/webcams/"],
   ["Ylläs", "https://ski.yllas.fi/en/slopes-and-lifts/"],
 ];
+let camsExpanded = false;
+function cam(c, stamp, cls) {
+  const src = `https://weathercam.digitraffic.fi/${c.id}.jpg?t=${stamp}`;
+  return el("figure", { class: cls },
+    el("a", { href: src, target: "_blank", rel: "noopener" }, el("img", { src, alt: c[lang], loading: "lazy" })),
+    el("figcaption", { text: `${c[lang]} · ${c.km} km` }));
+}
+function camsOpen(d) { // keep the expanded state across the 15-minute refresh
+  d.open = camsExpanded;
+  d.addEventListener("toggle", () => { camsExpanded = d.open; });
+  return d;
+}
 function renderCams() {
   const stamp = Math.floor(Date.now() / 600e3); // new image every 10 min
   $("cams").replaceChildren(
-    el("div", { class: "cams" }, ...CAMS.map((c) => {
-      const src = `https://weathercam.digitraffic.fi/${c.id}.jpg?t=${stamp}`;
-      return el("figure", { class: "cam" },
-        el("a", { href: src, target: "_blank", rel: "noopener" }, el("img", { src, alt: c[lang], loading: "lazy" })),
-        el("figcaption", { text: `${c[lang]} · ${c.km} km` }));
-    })),
+    cam(CAMS[0], stamp, "cam cam-main"),
+    camsOpen(el("details", { id: "cams-more" },
+      el("summary", { text: `${t("moreCams")} (${CAMS.length - 1})` }),
+      el("div", { class: "cams" }, ...CAMS.slice(1).map((c) => cam(c, stamp, "cam"))))),
     el("p", { class: "muted small", text: t("camNote") }),
     el("p", { class: "small" }, `${t("resortCams")}: `,
       ...RESORT_CAMS.flatMap(([n, u], i) => [i ? " · " : "", el("a", { href: u, target: "_blank", rel: "noopener", text: n })])));
