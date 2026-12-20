@@ -17,7 +17,7 @@ const T = {
     dayN: (n, m) => `Reissupäivä ${n}/${m}`,
     before: (d) => `Lomaan on vielä <span class="big">${d}</span> ${d === 1 ? "päivä" : "päivää"}`,
     beforeSub: (s) => `Reissu alkaa ${s}. Valitse alhaalta päivä, niin näet miltä sivu näyttää lomalla.`,
-    after: "Reissu on ohi. Kiitos kaikille! ❄️",
+    after: "Reissu on ohi. Kiitos kaikille!",
     notTrip: "Ei vielä lomalla – päivän ohjelma näkyy tässä reissun aikana.",
     feels: "tuntuu kuin", wind: "tuuli", snow: "lumensyvyys", obsAt: "havainto",
     openOnly: "Auki olevat ladut", showAll: "Näytä kaikki ladut", map: "Latukartta",
@@ -28,7 +28,10 @@ const T = {
     adult: "aikuinen", student: "opiskelija", noStudent: "ei opiskelijahintaa", online: "verkossa",
     buy: "Osta lippu", closedTrip: "Suljettu", noReport: "ei tuoretta rinneraporttia", report: "raportti",
     under6: "alle 6 v. ilmaiseksi", slopeSrc: "Avoimet rinteet: skiresort.info", resortToday: "Levi tänään",
-    evToday: "Tänään", evSoon: "Tulossa 7 päivän aikana", evLong: "Koko loman ajan", noEvents: "Ei tapahtumia.",
+    snowDepth: "Lumensyvyys", aurora: "Revontulet tänä yönä", auroraLv: ["heikko", "kohtalainen", "hyvä"],
+    auroraWhy: (kp, cc) => `Kp-ennuste enint. ${kp} · pilvisyys ${cc} %`, auroraNote: "Paras aika noin klo 21–02, kun taivas on pimeä ja selkeä.",
+    places: "Tekemistä lähialueella", placesNote: "Etäisyys linnuntietä mökiltä. Tarkista aukiolot ennen lähtöä (tiedot tarkistettu 20.12.2026).",
+    evToday: "Tänään", evSoon: "Tulossa 7 päivän aikana", evLong: "Koko loman ajan", more: "Näytä lisää", noEvents: "Ei tapahtumia.",
   },
   en: {
     weather: "Weather", today: "Today", tracks: "Ski tracks", resorts: "Ski resorts",
@@ -38,7 +41,7 @@ const T = {
     dayN: (n, m) => `Trip day ${n}/${m}`,
     before: (d) => `<span class="big">${d}</span> ${d === 1 ? "day" : "days"} to go`,
     beforeSub: (s) => `The trip starts on ${s}. Pick a date below to preview a holiday day.`,
-    after: "The trip is over. Thanks, everyone! ❄️",
+    after: "The trip is over. Thanks, everyone!",
     notTrip: "Not on the holiday yet – the day's plan shows here during the trip.",
     feels: "feels like", wind: "wind", snow: "snow depth", obsAt: "observed",
     openOnly: "Open tracks", showAll: "Show all tracks", map: "Track map",
@@ -49,7 +52,10 @@ const T = {
     adult: "adult", student: "student", noStudent: "no student price", online: "online",
     buy: "Buy pass", closedTrip: "Closed", noReport: "no recent slope report", report: "report",
     under6: "under 6 free", slopeSrc: "Open slopes: skiresort.info", resortToday: "Levi today",
-    evToday: "Today", evSoon: "Next 7 days", evLong: "All holiday long", noEvents: "No events.",
+    snowDepth: "Snow depth", aurora: "Aurora tonight", auroraLv: ["low", "moderate", "good"],
+    auroraWhy: (kp, cc) => `Kp forecast max ${kp} · cloud cover ${cc}%`, auroraNote: "Best around 21–02 when the sky is dark and clear.",
+    places: "Things to do nearby", placesNote: "Straight-line distance from the cabin. Check opening hours before you go (checked 20 Dec 2026).",
+    evToday: "Today", evSoon: "Next 7 days", evLong: "All holiday long", more: "Show more", noEvents: "No events.",
   },
 };
 // FMI status words from ladulle.fi, translated for the English view.
@@ -93,21 +99,45 @@ function tick() {
 
 // -------------------------------------------------------------- weather ----
 const SYM = {
-  1: ["☀️", "Selkeää", "Clear"], 2: ["🌤️", "Puolipilvistä", "Partly cloudy"], 3: ["☁️", "Pilvistä", "Cloudy"],
-  21: ["🌦️", "Heikkoja sadekuuroja", "Light showers"], 22: ["🌦️", "Sadekuuroja", "Showers"],
-  23: ["🌧️", "Voimakkaita sadekuuroja", "Heavy showers"], 31: ["🌧️", "Heikkoa vesisadetta", "Light rain"],
-  32: ["🌧️", "Vesisadetta", "Rain"], 33: ["🌧️", "Voimakasta vesisadetta", "Heavy rain"],
-  41: ["🌨️", "Heikkoja lumikuuroja", "Light snow showers"], 42: ["🌨️", "Lumikuuroja", "Snow showers"],
-  43: ["🌨️", "Voimakkaita lumikuuroja", "Heavy snow showers"], 51: ["🌨️", "Heikkoa lumisadetta", "Light snow"],
-  52: ["❄️", "Lumisadetta", "Snow"], 53: ["❄️", "Voimakasta lumisadetta", "Heavy snow"],
-  61: ["⛈️", "Ukkoskuuroja", "Thundershowers"], 62: ["⛈️", "Voimakkaita ukkoskuuroja", "Heavy thundershowers"],
-  63: ["🌩️", "Ukkosta", "Thunder"], 64: ["🌩️", "Voimakasta ukkosta", "Heavy thunder"],
-  71: ["🌨️", "Heikkoja räntäkuuroja", "Light sleet showers"], 72: ["🌨️", "Räntäkuuroja", "Sleet showers"],
-  73: ["🌨️", "Voimakkaita räntäkuuroja", "Heavy sleet showers"], 81: ["🌨️", "Heikkoa räntäsadetta", "Light sleet"],
-  82: ["🌨️", "Räntäsadetta", "Sleet"], 83: ["🌨️", "Voimakasta räntäsadetta", "Heavy sleet"],
-  91: ["🌫️", "Utua", "Haze"], 92: ["🌫️", "Sumua", "Fog"],
+  1: ["Selkeää", "Clear"], 2: ["Puolipilvistä", "Partly cloudy"], 3: ["Pilvistä", "Cloudy"],
+  21: ["Heikkoja sadekuuroja", "Light showers"], 22: ["Sadekuuroja", "Showers"],
+  23: ["Voimakkaita sadekuuroja", "Heavy showers"], 31: ["Heikkoa vesisadetta", "Light rain"],
+  32: ["Vesisadetta", "Rain"], 33: ["Voimakasta vesisadetta", "Heavy rain"],
+  41: ["Heikkoja lumikuuroja", "Light snow showers"], 42: ["Lumikuuroja", "Snow showers"],
+  43: ["Voimakkaita lumikuuroja", "Heavy snow showers"], 51: ["Heikkoa lumisadetta", "Light snow"],
+  52: ["Lumisadetta", "Snow"], 53: ["Voimakasta lumisadetta", "Heavy snow"],
+  61: ["Ukkoskuuroja", "Thundershowers"], 62: ["Voimakkaita ukkoskuuroja", "Heavy thundershowers"],
+  63: ["Ukkosta", "Thunder"], 64: ["Voimakasta ukkosta", "Heavy thunder"],
+  71: ["Heikkoja räntäkuuroja", "Light sleet showers"], 72: ["Räntäkuuroja", "Sleet showers"],
+  73: ["Voimakkaita räntäkuuroja", "Heavy sleet showers"], 81: ["Heikkoa räntäsadetta", "Light sleet"],
+  82: ["Räntäsadetta", "Sleet"], 83: ["Voimakasta räntäsadetta", "Heavy sleet"],
+  91: ["Utua", "Haze"], 92: ["Sumua", "Fog"],
 };
-const sym = (code) => SYM[Math.round(code)] || ["·", "", ""];
+const symText = (code) => SYM[Math.round(code)] || ["", ""];
+// Simple line icons (no emoji). Static SVG strings only.
+const ICON = {
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  partly: '<circle cx="8.5" cy="8.5" r="3.5"/><path d="M8.5 2v1.5M2 8.5h1.5M3.9 3.9l1 1M13.1 3.9l-1 1"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 19z"/>',
+  cloud: '<path d="M6 18h11a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.4 1.8A3.6 3.6 0 0 0 6 18z"/>',
+  rain: '<path d="M6 14h11a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 6 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+  snow: '<path d="M6 14h11a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 6 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01M10 21.5h.01M14 21.5h.01" stroke-width="2.6"/>',
+  sleet: '<path d="M6 14h11a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 6 14z"/><path d="M8 17l-1 3M14 17l-1 3"/><path d="M11 19h.01M17 19h.01" stroke-width="2.6"/>',
+  thunder: '<path d="M6 14h11a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.5 1.6A3.2 3.2 0 0 0 6 14z"/><path d="M12 15l-2 4h3l-2 4"/>',
+  fog: '<path d="M4 9h16M3 13h18M5 17h14"/>',
+};
+function iconType(code) {
+  const c = Math.round(code);
+  if (c === 1) return "sun"; if (c === 2) return "partly"; if (c === 3) return "cloud";
+  if (c >= 21 && c <= 33) return "rain"; if (c >= 41 && c <= 53) return "snow";
+  if (c >= 61 && c <= 64) return "thunder"; if (c >= 71 && c <= 83) return "sleet"; if (c >= 91) return "fog";
+  return "cloud";
+}
+function icon(code, size = 24) {
+  const s = document.createElement("span");
+  s.className = "wi";
+  s.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[iconType(code)]}</svg>`;
+  return s;
+}
 
 async function fmiSeries(query) {
   const r = await fetch(FMI + "&" + query);
@@ -127,7 +157,7 @@ async function forecast(lat, lon, hours = 24) {
   const start = new Date(); start.setMinutes(0, 0, 0);
   const end = new Date(start.getTime() + hours * 3600e3);
   return fmiSeries(`storedquery_id=fmi::forecast::edited::weather::scandinavia::point::simple` +
-    `&latlon=${lat},${lon}&parameters=Temperature,WeatherSymbol3,WindSpeedMS,FeelsLike` +
+    `&latlon=${lat},${lon}&parameters=Temperature,WeatherSymbol3,WindSpeedMS,FeelsLike,TotalCloudCover` +
     `&timestep=60&starttime=${start.toISOString()}&endtime=${end.toISOString()}`);
 }
 
@@ -145,21 +175,25 @@ async function loadWeather() {
     for (const [time, v] of obs) for (const [k, x] of Object.entries(v)) if (!isNaN(x)) lastObs[k] = [x, time];
     const [, first] = fc[0];
     const temp = lastObs.t2m ? lastObs.t2m[0] : first.Temperature;
-    const [icon, fi, en] = sym(first.WeatherSymbol3);
+    const [fi, en] = symText(first.WeatherSymbol3);
     box.className = "";
     box.replaceChildren(
       el("div", { class: "now" },
-        el("div", { class: "icon", text: icon }),
+        el("div", { class: "icon" }, icon(first.WeatherSymbol3, 52)),
         el("div", {},
           el("div", { class: "temp", text: `${Math.round(temp)}°C` }),
           el("div", { text: lang === "fi" ? fi : en }),
           el("div", { class: "muted small", text:
-            `${t("feels")} ${Math.round(first.FeelsLike)}° · ${t("wind")} ${Math.round(first.WindSpeedMS)} m/s` +
-            (lastObs.snow_aws && lastObs.snow_aws[0] >= 0 ? ` · ${t("snow")} ${Math.round(lastObs.snow_aws[0])} cm` : "") }))),
+            `${t("feels")} ${Math.round(first.FeelsLike)}° · ${t("wind")} ${Math.round(first.WindSpeedMS)} m/s` }))),
+      el("div", { class: "tiles" },
+        el("div", { class: "tile" }, el("div", { class: "k", text: t("snowDepth") }),
+          el("div", { class: "v", text: lastObs.snow_aws && lastObs.snow_aws[0] >= 0 ? `${Math.round(lastObs.snow_aws[0])} cm` : "–" }),
+          el("div", { class: "muted small", text: "Muonio, FMI" })),
+        auroraTile(fc)),
       el("div", { class: "hours" }, ...fc.filter((_, i) => i % 2 === 0).slice(0, 12).map(([time, v]) =>
         el("div", {},
           el("div", { class: "muted", text: new Date(time).toLocaleTimeString("fi-FI", { timeZone: TZ, hour: "2-digit" }) }),
-          el("div", { class: "i", text: sym(v.WeatherSymbol3)[0] }),
+          el("div", { class: "i" }, icon(v.WeatherSymbol3, 22)),
           el("div", { text: `${Math.round(v.Temperature)}°` })))),
       el("div", { class: "muted small", text: `FMI · Ilmatieteen laitos` +
         (lastObs.t2m ? ` · ${t("obsAt")} Muonio ${new Date(lastObs.t2m[1]).toLocaleTimeString("fi-FI", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}` : "") }),
@@ -169,6 +203,103 @@ async function loadWeather() {
     box.className = "muted";
     box.textContent = t("weatherErr");
   }
+}
+
+// --------------------------------------------------------------- aurora ----
+// Chance = the weaker of (a) geomagnetic activity, NOAA's 3-hourly Kp forecast
+// for tonight, and (b) FMI's forecast cloud cover at the cabin, 18-03 local.
+// At 68°N even Kp 1-2 often gives auroras overhead, so the thresholds are low.
+let kpData = null;
+async function loadKp() {
+  try {
+    const r = await fetch("https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json");
+    kpData = (await r.json()).map((x) => ({ t: Date.parse(x.time_tag + "Z"), kp: +x.kp }));
+  } catch (e) { kpData = null; }
+}
+function tonightWindow() {
+  // 18:00 today to 03:00 tomorrow, Helsinki time (UTC+2 in winter).
+  const d = helsinkiISO();
+  const start = Date.parse(d + "T16:00:00Z");
+  const now = Date.now();
+  const s = now > start + 11 * 3600e3 ? start + 864e5 : start; // after 03:00 -> next night
+  return [Math.max(s, now - 3600e3), s + 9 * 3600e3];
+}
+function auroraTile(fc) {
+  const tile = el("div", { class: "tile" }, el("div", { class: "k", text: t("aurora") }));
+  const [a, b] = tonightWindow();
+  const clouds = fc.filter(([time]) => { const x = Date.parse(time); return x >= a && x <= b; })
+    .map(([, v]) => v.TotalCloudCover).filter((v) => !isNaN(v));
+  const kps = (kpData || []).filter((x) => x.t + 3 * 3600e3 > a && x.t <= b).map((x) => x.kp);
+  if (!kps.length) { tile.append(el("div", { class: "v", text: "–" })); return tile; }
+  const kp = Math.max(...kps);
+  const cc = clouds.length ? Math.round(clouds.reduce((s, v) => s + v, 0) / clouds.length) : null;
+  const act = kp >= 3 ? 2 : kp >= 1 ? 1 : 0;
+  const sky = cc == null ? 2 : cc < 40 ? 2 : cc < 75 ? 1 : 0;
+  const lv = Math.min(act, sky);
+  tile.append(el("div", { class: `v lv${lv}`, text: t("auroraLv")[lv] }),
+    el("div", { class: "muted small", text: t("auroraWhy")(kp.toFixed(1), cc == null ? "?" : cc) }),
+    el("div", { class: "muted small", text: t("auroraNote") }));
+  return tile;
+}
+
+// --------------------------------------------------------------- places ----
+// Curated suggestions within ~70 km. Checked 20.12.2026 from the linked pages.
+const PLACES = [
+  { name: "Arctic Sauna World", lat: 67.946, lon: 24.055,
+    fi: "Teemasaunat ja avanto Jerisjärvellä, Jeris Lakeside Resort. Liput myyntiin 2 vk etukäteen, 2 h kerrallaan.",
+    en: "Themed saunas and an ice hole on Lake Jerisjärvi at Jeris Lakeside Resort. Tickets go on sale 2 weeks ahead, 2 h per visit.",
+    url: "https://harriniva.fi/arctic-sauna-world" },
+  { name: "Pallastunturi Gate", lat: 68.047, lon: 24.062,
+    fi: "Kansallispuiston uusi opastuspiste Pallaksella, auki 24/7 ja maksuton: näyttely, reitti- ja lumivyörytiedot. Lähtöpaikka Pallaksen hiihto- ja lumikenkäreiteille.",
+    en: "New national park gateway at Pallas, open 24/7 and free: exhibition, trail and avalanche info. Start point for Pallas ski and snowshoe trails.",
+    url: "https://www.luontoon.fi/en/news/open-doors-24-7-hikers-can-now-use-the-unique-pallastunturi-gate-in-muonio-independently" },
+  { name: "Harrinivan husky- ja moottorikelkkasafarit", nameEn: "Harriniva husky and snowmobile safaris", lat: 67.932, lon: 23.69,
+    fi: "Husky-, moottorikelkka-, lumikenkä- ja revontuliretkiä Muoniossa. Varaus verkossa.",
+    en: "Husky, snowmobile, snowshoe and aurora trips in Muonio. Book online.",
+    url: "https://harriniva.fi/en/harriniva/winter/" },
+  { name: "Torassiepin porotila", nameEn: "Torassieppi reindeer farm", lat: 67.87, lon: 24.13,
+    fi: "Harrinivan porotila Torassiepissä, sopii koko perheelle.",
+    en: "Harriniva's reindeer farm at Torassieppi, good for the whole family.",
+    url: "https://harriniva.fi/en/harriniva/winter/" },
+  { name: "Olos", lat: 67.913, lon: 23.93,
+    fi: "Lähin rinne (4 hissiä) ja Oloksen ladut. Rinteet auki 19.12.–6.1. klo 11–17.",
+    en: "Nearest downhill slopes (4 lifts) and the Olos ski tracks. Slopes open 19 Dec–6 Jan, 11–17.",
+    url: "https://www.laplandhotels.com/EN/ski-resorts/ski-resort-olos" },
+  { name: "Pilkkiminen Muonionjoella", nameEn: "Ice fishing on the Muonio river", lat: 67.95, lon: 23.68,
+    fi: "Harjuksen pilkkiä joella tai järven jäällä. Opastettuja retkiä mm. Harrinivalta.",
+    en: "Ice fishing for grayling on the river or lake ice. Guided trips from e.g. Harriniva.",
+    url: "https://lapland.fi/visit/muonio-olos-pallas-finland-mountain" },
+  { name: "Kellokas, Äkäslompolo", lat: 67.596, lon: 24.212,
+    fi: "Yllästunturin luontokeskus: näyttelyt ja retkivinkit, vapaa pääsy. Arkisin, suljettu joulun pyhinä.",
+    en: "Yllästunturi visitor centre: exhibitions and trail tips, free entry. Weekdays, closed over Christmas.",
+    url: "https://www.luontoon.fi/en/services/yllastunturi-visitor-centre-kellokas-nature-center-3626-en" },
+  { name: "Ylläksen saunagondoli", nameEn: "Ylläs sauna gondola", lat: 67.575, lon: 24.22,
+    fi: "Maailman ainoa saunagondoli Ylläksellä – varattava etukäteen.",
+    en: "The world's only sauna gondola at Ylläs – book ahead.",
+    url: "https://ski.yllas.fi/en/slopes-and-lifts/" },
+  { name: "Jounin Kauppa, Äkäslompolo", lat: 67.606, lon: 24.16,
+    fi: "Tunnettu kyläkauppa ja nähtävyys, kätevä pysähdys Ylläksen päivänä.",
+    en: "Famous village shop and sight, a handy stop on the Ylläs day.",
+    url: "https://yllas.fi/tapahtumat/" },
+  { name: "Levi: Leevilandia ja joulumarkkinat", nameEn: "Levi: Leevilandia and Christmas market", lat: 67.804, lon: 24.809,
+    fi: "Leevilandia-perhepuiston joulu- ja uudenvuoden ohjelma 14.12.–6.1. ja Levin joulumarkkinat 6.1. asti.",
+    en: "Leevilandia family park Christmas & New Year programme 14 Dec–6 Jan and the Levi Christmas market until 6 Jan.",
+    url: "https://www.levi.fi/en/events/" },
+];
+function distKm(a, b) {
+  const R = 6371, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function renderPlaces() {
+  const items = PLACES.map((p) => ({ ...p, km: distKm(CABIN, p) })).sort((a, b) => a.km - b.km);
+  $("places").replaceChildren(
+    el("ul", { class: "tracks" }, ...items.map((p) => el("li", {},
+      el("div", {}, el("a", { href: p.url, target: "_blank", rel: "noopener", text: lang === "en" && p.nameEn ? p.nameEn : p.name }),
+        el("div", { class: "small", text: p[lang] })),
+      el("span", { class: "muted small nowrap", text: `${Math.max(1, Math.round(p.km))} km` })))),
+    el("p", { class: "muted small", text: t("placesNote") }));
 }
 
 // ------------------------------------------------------------ data files ----
@@ -201,7 +332,7 @@ function renderDay() {
   const row = (k, ...v) => el("div", { class: "row" }, el("div", { class: "k", text: k }), el("div", {}, ...v));
   const cookTag = (name) => {
     const p = (sheet.legend || []).find((x) => x.name === name);
-    const tag = el("span", { class: "cook", text: `👩‍🍳 ${name}` });
+    const tag = el("span", { class: "cook", text: name });
     if (p && p.color) tag.style.background = "#" + p.color;
     return tag;
   };
@@ -269,8 +400,8 @@ function renderResorts() {
     const w = el("div", { class: "muted small", text: "…" });
     forecast(r.lat, r.lon, 1).then((fc) => {
       if (!fc.length) return;
-      const v = fc[0][1]; const s = sym(v.WeatherSymbol3);
-      w.textContent = `${s[0]} ${Math.round(v.Temperature)}°C · ${lang === "fi" ? s[1] : s[2]} · ${t("wind")} ${Math.round(v.WindSpeedMS)} m/s`;
+      const v = fc[0][1]; const s = symText(v.WeatherSymbol3);
+      w.replaceChildren(icon(v.WeatherSymbol3, 18), ` ${Math.round(v.Temperature)}°C · ${lang === "fi" ? s[0] : s[1]} · ${t("wind")} ${Math.round(v.WindSpeedMS)} m/s`);
     }).catch(() => { w.textContent = ""; });
     const row = (k, ...v) => el("div", { class: "row" }, el("div", { class: "k", text: k }), el("div", {}, ...v));
     const liveTxt = (open, total, unit = "") => open == null ? "–" : `${open}${unit} / ${total}${unit}`;
@@ -323,7 +454,8 @@ function renderEvents() {
   const list = (arr) => arr.length ? el("ul", { class: "tracks" }, ...arr.map(item)) : el("p", { class: "muted small", text: t("noEvents") });
   box.replaceChildren(tabs,
     el("h3", { text: t("evToday") }), list(nowEv),
-    el("h3", { text: t("evSoon") }), list(soon),
+    el("h3", { text: t("evSoon") }), list(soon.slice(0, 8)),
+    soon.length > 8 ? el("details", {}, el("summary", { text: `${t("more")} (${soon.length - 8})` }), list(soon.slice(8))) : null,
     longEv.length ? el("details", {}, el("summary", { text: `${t("evLong")} (${longEv.length})` }), list(longEv)) : null,
     el("p", { class: "muted small" }, `${t("source")}: `,
       ...Object.entries(d.sources || {}).flatMap(([k, u], i) => [i ? " · " : "", el("a", { href: u, target: "_blank", rel: "noopener", text: k })])));
@@ -345,7 +477,7 @@ function applyLang() {
 
 function renderAll() {
   applyLang(); tick(); renderDay(); renderTracks(); renderUpdated();
-  renderResorts(); renderEvents();
+  renderResorts(); renderEvents(); renderPlaces();
 }
 
 async function loadData() {
@@ -374,8 +506,8 @@ $("test-reset").addEventListener("click", () => {
 
 applyLang();
 tick(); setInterval(tick, 15e3);
-loadWeather(); setInterval(loadWeather, 10 * 60e3);
+loadKp().then(loadWeather); setInterval(() => loadKp().then(loadWeather), 10 * 60e3);
 loadData(); setInterval(loadData, 15 * 60e3);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) { loadWeather(); loadData(); }
+  if (!document.hidden) { loadKp().then(loadWeather); loadData(); }
 });

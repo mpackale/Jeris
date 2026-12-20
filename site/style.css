@@ -67,3 +67,11 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 10px; }
 body { overflow-x: hidden; }
 .hours { scrollbar-width: none; }
 .hours::-webkit-scrollbar { display: none; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.tile { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.tile .k { color: var(--muted); font-size: .82rem; }
+.tile .v { font-size: 1.35rem; font-weight: 700; }
+.tile .v.lv0, .tile .v.lv1, .tile .v.lv2 { text-transform: capitalize; }
+.lv0 { color: var(--muted); } .lv1 { color: var(--ok); } .lv2 { color: var(--good); }
+.wi { display: inline-flex; vertical-align: middle; color: var(--accent); }
+.nowrap { white-space: nowrap; }
